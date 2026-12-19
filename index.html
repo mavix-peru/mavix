@@ -88,7 +88,7 @@ ol.o{margin:0;padding-left:20px;font-size:.9rem;display:grid;gap:3px}
  <div class="cats hide" id="subs"></div>
 </div></header>
 <main class="w"><div class="box hide" id="aviso"></div><p class="cnt" id="cnt">Cargando…</p><section class="g" id="grid"></section></main>
-<footer class="foot">Los anuncios son anónimos. Antes de pagar, conoce el producto o servicio en persona.<br><a href="panel.html">Mis solicitudes</a> · <a href="admin.html">Administrador</a> · v3</footer>
+<footer class="foot">Los anuncios son anónimos. Antes de pagar, conoce el producto o servicio en persona.<br><a href="panel.html">Mis solicitudes</a> · <a href="admin.html">Administrador</a> · v4</footer>
 
 <dialog id="dPub"><div class="f">
  <div class="dots" id="dots"><i></i><i></i><i></i></div>
@@ -209,10 +209,9 @@ function mostrarPago(r){
   if(!S.cats.length)S.cats=CATS_BASE;
   st.ciu=S.ciu;opts($("ciu"),CIU,"Todas las ciudades");$("ciu").value=st.ciu;
   if(!dbOk){
-    const h=Date.now();
-    st.ads=[["servicios","Juliaca","Gasfitero a domicilio",""],["trabajos","Cusco","Se necesita vendedora","1500"],["alquiler","Sicuani","Cuarto amoblado","450"],["terrenos","Espinar","Terreno de 200 m²","85000"],["carros","Puerto Maldonado","Camioneta Hilux 2015","98000"],["motos","Santo Tomás","Moto lineal 150 cc","3800"]].map((x,i)=>({id:"demo"+i,cat:x[0],ciudad:x[1],titulo:x[2],descripcion:"",precio:x[3],tel:"999000000",wa:"999000000",fotos:[],creado:new Date(h-i*36e5*5).toISOString(),demo:true}));
+    st.ads=[];
     $("aviso").classList.remove("hide");
-    $("aviso").innerHTML='<h2>Vista previa con anuncios de ejemplo</h2><small style="color:var(--mu)">La página aún no puede leer tu base de datos. Ejecuta <b>schema.sql</b> (o <b>actualizar.sql</b>) en Supabase y recarga. Detalle técnico: '+esc(detalle)+'</small>';
+    $("aviso").innerHTML='<h2>No se pudo conectar con la base de datos</h2><small style="color:var(--mu)">Ejecuta <b>base_de_datos_v4.sql</b> en Supabase y recarga. Detalle técnico: '+esc(detalle)+'</small>';
   }
   refresh();
   if(location.hash==="#publicar")abrirPublicar();
