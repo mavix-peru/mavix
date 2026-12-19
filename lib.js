@@ -21,7 +21,7 @@ function hace(t){const h=Math.floor((Date.now()-new Date(t))/36e5);if(h<1)return
 function toast(m){const t=$("toast");if(!t)return alert(m);t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),3200)}
 const fail=e=>{console.error(e);toast("Error: "+(e.message||e))};
 const opts=(sel,list,first)=>{sel.innerHTML=(first?`<option value="">${first}</option>`:"")+list.map(v=>`<option value="${esc(v.id||v)}">${esc(v.nombre||v)}</option>`).join("")};
-function fatal(e){console.error(e);const m=document.querySelector("main");if(m){m.classList.remove("hide");m.innerHTML='<div class="em">No se pudo leer la base de datos. Revisa que ejecutaste schema.sql y que config.js tiene tu URL y clave correctas.</div>'}}
+function fatal(e){console.error(e);const m=document.querySelector("main");if(m){m.classList.remove("hide");m.innerHTML='<div class="em">No se pudo leer la base de datos. Revisa que ejecutaste los archivos de la carpeta BASE_DE_DATOS en Supabase y que config.js es correcto.<br><small>Detalle técnico: '+esc((e&&e.message)||e)+'</small></div>'}}
 async function copiar(t){
   try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(_){}x.remove()}
   toast("Número copiado: "+t);
