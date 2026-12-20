@@ -77,6 +77,17 @@ ol.o{margin:0;padding-left:20px;font-size:.9rem;display:grid;gap:3px}
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}
 .hr2{height:1px;background:var(--ln);margin:4px 0}
 
+
+/* ===== Estilo LANZEC: azul eléctrico, amarillo, fondo negro azulado, letras blancas ===== */
+:root{color-scheme:dark;--bg:#050b1c;--sf:#0b1733;--ink:#fff;--mu:#9fb3d9;--ln:#1c3068;--br:#1f6bff;--bi:#fff;--ac:#ffd400;--ok:#22c55e;--chip:#13265a}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 40px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:104px;padding:16px;border-radius:18px;border:1px solid var(--ln);background:linear-gradient(155deg,#12306f,#0a1735);color:#fff;font-weight:800;font-size:1rem;text-align:left;cursor:pointer}
+.tile .ic{font-size:1.9rem;line-height:1}.tile:active{transform:scale(.97)}
+.tile i{position:absolute;top:10px;right:12px;font-style:normal;background:var(--br);color:#fff;border-radius:99px;padding:2px 10px;font-size:.85rem}
+.tile.hot{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}.tile.hot i{background:var(--ac);color:#111}
+.big{display:block;width:100%;margin-top:14px;padding:15px;font-size:1.05rem;border-radius:14px;text-align:center}
+.ttl{font-size:1.05rem;margin:0 4px}.filt{display:flex;gap:8px;margin:0 0 8px}.filt select{flex:1;min-width:0;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:9px 11px}
+.pill.id{background:var(--br);color:#fff}
 </style>
 </head>
 <body>
@@ -100,12 +111,15 @@ ol.o{margin:0;padding-left:20px;font-size:.9rem;display:grid;gap:3px}
 <script src="config.js"></script>
 <script src="lib.js"></script>
 <script>
-let tab="res",sf="pendiente",busca="",ed=null;const M={};
-const TABS=[["res","Resumen"],["sol","Solicitudes"],["ads","Anuncios"],["ven","Vencidos"],["usr","Usuarios"],["ing","Ingresos"],["cat","Categorías"],["ciu","Ciudades"],["cfg","Ajustes"],["his","Historial"]];
+let tab="home",sf="pendiente",busca="",ed=null,fc="",fk="";const M={};
+const TABS=[["res","Resumen"],["sol","Solicitudes"],["ads","Anuncios"],["rep","Reportes"],["ven","Vencidos"],["usr","Usuarios"],["ing","Ingresos"],["cat","Categorías"],["ciu","Ciudades"],["cfg","Ajustes"],["his","Historial"]];
+const TILES=[["usr","👥","Usuarios"],["sol","📝","Solicitudes"],["ads","📢","Anuncios"],["rep","🚩","Reportes"],["his","🕘","Historial"],["ven","⏳","Vencidos"],["cat","🗂️","Categorías"],["cfg","⚙️","Ajustes"],["ing","💰","Ingresos"],["ciu","📍","Ciudades"]];
 const iso=ms=>new Date(ms).toISOString(),NOW=()=>iso(Date.now());
 const hit=t=>!busca||String(t).toLowerCase().includes(busca.toLowerCase());
 const borrarFotos=async u=>{const p=(u||[]).map(x=>decodeURIComponent(x.split("/fotos/")[1]||"")).filter(Boolean);if(p.length)await sb.storage.from("fotos").remove(p)};
 const searchBar=()=>`<div class="bar"><input id="bq" type="search" placeholder="Buscar…" value="${esc(busca)}"><button class="b p" id="bgo">Buscar</button></div>`;
+const filtros=()=>`<div class="filt"><select id="fCiuA"><option value="">Ciudad (todas)</option>${CIU.map(c=>`<option${c===fc?" selected":""}>${esc(c)}</option>`).join("")}</select><select id="fCatA"><option value="">Categoría (todas)</option>${catOptions()}</select></div>`;
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="fCiuA"){fc=t.value;render()}else if(t.id==="fCatA"){fk=t.value;render()}});
 document.addEventListener("click",e=>{
   const y=e.target.closest("[data-eye]");if(y){const i=$(y.dataset.eye);i.type=i.type==="password"?"text":"password";y.textContent=i.type==="password"?"👁":"🙈"}
   if(e.target.closest("[data-close]"))e.target.closest("dialog").close();
@@ -129,11 +143,17 @@ async function start(){
 
 /* ---------- panel ---------- */
 const estPill=e=>({pendiente:'<span class="pill wt">Pendiente</span>',publicada:'<span class="pill ok">Publicada</span>',rechazada:'<span class="pill no">Rechazada</span>'}[e]||"");
-const adRow=(a,x)=>`<div class="tbl"><b>${esc(a.titulo)}${a.destacado?' <span class="pill">Destacado</span>':""}${a.pausado?' <span class="pill no">Pausado</span>':""}</b><small>${esc(a.ciudad)} · ${esc(catName(a.cat))} · ${money(a.precio)} · publicado ${fdate(a.creado)} · vence ${fdate(a.expira)} · 📞 ${esc(a.tel)}</small><div class="acts">${x}</div></div>`;
+const adRow=(a,x)=>`<div class="tbl"><b>${a.codigo?`<span class="pill id">${esc(a.codigo)}</span> `:""}${esc(a.titulo)}${a.destacado?' <span class="pill">Destacado</span>':""}${a.pausado?' <span class="pill no">Pausado</span>':""}</b><small>${esc(a.ciudad)} · ${esc(catName(a.cat))} · ${money(a.precio)} · publicado ${fdate(a.creado)} · vence ${fdate(a.expira)} · 📞 ${esc(a.tel)}</small><div class="acts">${x}</div></div>`;
 async function render(){
   const q=t=>sb.from(t).select("*");
-  let h='<div class="tabs">'+TABS.map(t=>`<button class="b${t[0]===tab?" p":""}" data-t="${t[0]}">${t[1]}</button>`).join("")+'<button class="b a" id="own">+ Anuncio propio</button></div>';
+  const tl=TILES.find(x=>x[0]===tab);
+  let h=tab==="home"?"":`<div class="tabs" style="align-items:center"><button class="b p" data-t="home">← Panel</button><b class="ttl">${tl?tl[1]+" "+tl[2]:""}</b><button class="b a" id="own" style="margin-left:auto">+ Anuncio propio</button></div>`;
   try{
+    if(tab==="home"){
+      const n=NOW(),c=(t,f)=>f(sb.from(t).select("id",{count:"exact",head:true})).then(r=>r.count||0);
+      const[u,s,a,r,v]=await Promise.all([c("profiles",x=>x),c("solicitudes",x=>x.eq("estado","pendiente")),c("anuncios",x=>x.gt("expira",n)),c("reportes",x=>x.eq("atendido",false)),c("anuncios",x=>x.lte("expira",n))]);
+      const N={usr:u,sol:s,ads:a,rep:r,ven:v};
+      h+=`<button class="b a big" id="own">+ Anuncio propio</button><div class="tiles">`+TILES.map(([k,ic,nm])=>`<button class="tile${(k==="sol"||k==="rep")&&N[k]?" hot":""}" data-t="${k}"><span class="ic">${ic}</span><b>${nm}</b>${N[k]!=null?`<i>${N[k]}</i>`:""}</button>`).join("")+`</div>`}
     if(tab==="res"){
       const n=NOW(),[a,s,v,v24,p]=await Promise.all([
         sb.from("anuncios").select("id",{count:"exact",head:true}).gt("expira",n),
@@ -150,12 +170,12 @@ async function render(){
       M.sol={};data.forEach(r=>M.sol[r.id]=r);
       const l=data.filter(r=>(sf==="todas"||r.estado===sf)&&hit([r.codigo,r.titulo,r.tel,r.wa,r.profiles?.username].join(" ")));
       h+=searchBar()+'<div class="chips">'+[["pendiente","Pendientes"],["publicada","Publicadas"],["rechazada","Rechazadas"],["todas","Todas"]].map(c=>`<button class="b s${sf===c[0]?" p":""}" data-sf="${c[0]}">${c[1]}</button>`).join("")+"</div>";
-      h+=l.length?l.map(r=>`<div class="tbl"><b>${esc(r.codigo)} · ${esc(r.titulo)} ${estPill(r.estado)}</b><small>De ${esc(r.profiles?.username)} (${esc(r.profiles?.email)}) · ${esc(r.ciudad)} · ${esc(catName(r.cat))} · pidió ${r.dias} días (S/ ${S.pr[r.dias]}) · ${fdate(r.creado)}</small><span>${esc(r.descripcion)}</span><small>Precio ${money(r.precio)} · Llamadas ${esc(r.tel)} · WhatsApp ${esc(r.wa)}${r.nota?" · Nota: "+esc(r.nota):""}${r.motivo?" · Motivo: "+esc(r.motivo):""}</small><div class="pre">${(r.fotos||[]).map(f=>`<img alt="" src="${esc(f)}">`).join("")}</div><div class="acts">${r.estado==="pendiente"?`<select class="in" style="width:auto" data-d="${r.id}">${[3,7,10].map(d=>`<option value="${d}"${d===r.dias?" selected":""}>${d} días · S/ ${S.pr[d]}</option>`).join("")}</select><button class="b p s" data-pub="${r.id}">Pago verificado: activar</button><button class="b s" data-edsol="${r.id}">Editar</button><button class="b d s" data-rej="${r.id}">Rechazar</button>`:""}${r.estado==="publicada"?`<button class="b s" data-av="${r.id}">Avisar al cliente</button>`:""}<button class="b s" data-esc="${r.id}">Escribir al cliente</button><button class="b d s" data-delsol="${r.id}">Eliminar</button></div></div>`).join(""):'<p class="cnt">No hay solicitudes en esta vista.</p>';
+      h+=l.length?l.map(r=>`<div class="tbl"><b>${esc(r.codigo)} · ${esc(r.titulo)} ${estPill(r.estado)}</b><small>De ${esc(r.profiles?.username)} (${esc(r.profiles?.email)}) · ${esc(r.ciudad)} · ${esc(catName(r.cat))} · pidió ${r.dias} días (S/ ${S.pr[r.dias]})${r.destacar?" + destacado (S/ "+S.dest+")":""} · ${fdate(r.creado)}</small><span>${esc(r.descripcion)}</span><small>Precio ${money(r.precio)} · Llamadas ${esc(r.tel)} · WhatsApp ${esc(r.wa)}${r.nota?" · Nota: "+esc(r.nota):""}${r.motivo?" · Motivo: "+esc(r.motivo):""}</small><div class="pre">${(r.fotos||[]).map(f=>`<img alt="" src="${esc(f)}">`).join("")}</div><div class="acts">${r.estado==="pendiente"?`<select class="in" style="width:auto" data-d="${r.id}">${[3,7,10].map(d=>`<option value="${d}"${d===r.dias?" selected":""}>${d} días · S/ ${S.pr[d]+(r.destacar?S.dest:0)}${r.destacar?" (con destacado)":""}</option>`).join("")}</select><button class="b p s" data-pub="${r.id}">Pago verificado: activar</button><button class="b s" data-edsol="${r.id}">Editar</button><button class="b d s" data-rej="${r.id}">Rechazar</button>`:""}${r.estado==="publicada"?`<button class="b s" data-av="${r.id}">Avisar al cliente</button>`:""}<button class="b s" data-esc="${r.id}">Escribir al cliente</button><button class="b d s" data-delsol="${r.id}">Eliminar</button></div></div>`).join(""):'<p class="cnt">No hay solicitudes en esta vista.</p>';
     }
     if(tab==="ads"||tab==="ven"){
       const v=tab==="ven",{data}=await (v?q("anuncios").lte("expira",NOW()):q("anuncios").gt("expira",NOW())).order("creado",{ascending:false}).limit(500).throwOnError();
-      M.ads={};data.forEach(a=>M.ads[a.id]=a);const l=data.filter(a=>hit([a.titulo,a.ciudad,a.tel,a.descripcion].join(" ")));
-      h+=searchBar()+(v&&data.length?`<div class="acts" style="justify-content:flex-start;margin-bottom:8px"><button class="b d s" id="delvenc">Eliminar todos los vencidos (${data.length})</button></div>`:"");
+      M.ads={};data.forEach(a=>M.ads[a.id]=a);const par=id=>(S.cats.find(c=>c.id===id)||{}).padre;const l=data.filter(a=>hit([a.codigo,a.titulo,a.ciudad,a.tel,a.descripcion].join(" "))&&(!fc||a.ciudad===fc)&&(!fk||a.cat===fk||par(a.cat)===fk));
+      h+=searchBar()+filtros()+`<p class="cnt">${l.length} de ${data.length} anuncios</p>`+(v&&data.length?`<div class="acts" style="justify-content:flex-start;margin-bottom:8px"><button class="b d s" id="delvenc">Eliminar todos los vencidos (${data.length})</button></div>`:"");
       h+=l.length?l.map(a=>adRow(a,v?`<button class="b s" data-ren="${a.id}">Renovar</button><button class="b d s" data-del="${a.id}">Eliminar</button>`:`<button class="b s" data-star="${a.id}">${a.destacado?"Quitar destacado":"Destacar"}</button><button class="b s" data-pau="${a.id}">${a.pausado?"Reanudar":"Pausar"}</button><button class="b s" data-edad="${a.id}">Editar</button><button class="b s" data-mas="${a.id}">+ Días</button><button class="b d s" data-del="${a.id}">Eliminar</button>`)).join(""):`<p class="cnt">No hay anuncios ${v?"vencidos":"activos"}.</p>`;
     }
     if(tab==="usr"){
@@ -168,11 +188,15 @@ async function render(){
     }
     if(tab==="cat")h+=`<div class="tbl"><div class="r"><input class="in" id="nc" placeholder="Nueva categoría"><select class="in" id="np"><option value="">Categoría principal</option>${S.cats.filter(c=>!c.padre).map(c=>`<option value="${esc(c.id)}">Subcategoría de ${esc(c.nombre)}</option>`).join("")}</select><button class="b p" id="addc" style="flex:0 0 auto">Agregar</button></div></div>`+S.cats.map(c=>`<div class="tbl"><b>${esc(c.emoji)} ${c.padre?esc(cat(c.padre).nombre)+" › ":""}${esc(c.nombre)}</b><div class="acts"><button class="b s" data-up="${esc(c.id)}">↑</button><button class="b s" data-dn="${esc(c.id)}">↓</button><button class="b s" data-rn="${esc(c.id)}">Renombrar</button><button class="b d s" data-dc="${esc(c.id)}">Eliminar</button></div></div>`).join("");
     if(tab==="ciu")h+=`<div class="tbl"><div class="r"><input class="in" id="nci" placeholder="Nueva ciudad"><button class="b p" id="addci" style="flex:0 0 auto">Agregar</button></div></div>`+CIU.map(c=>`<div class="tbl"><b>${esc(c)}</b><div class="acts"><button class="b d s" data-dci="${esc(c)}">Eliminar</button></div></div>`).join("");
-    if(tab==="cfg")h+=`<div class="tbl f"><label>Tu WhatsApp (con 51, solo números)<input id="cw" value="${esc(S.wa)}"></label><label>Número de Yape que ven los clientes<input id="cy" value="${esc(S.yape)}"></label><div class="r">${[3,7,10].map(d=>`<label>${d} días (S/)<input id="p${d}" value="${S.pr[d]}"></label>`).join("")}</div><button class="b p" id="scfg">Guardar ajustes</button></div>`;
+    if(tab==="cfg")h+=`<div class="tbl f"><label>Tu WhatsApp (con 51, solo números)<input id="cw" value="${esc(S.wa)}"></label><label>Número de Yape que ven los clientes<input id="cy" value="${esc(S.yape)}"></label><div class="r">${[3,7,10].map(d=>`<label>${d} días (S/)<input id="p${d}" value="${S.pr[d]}"></label>`).join("")}<label>Destacar un anuncio (S/)<input id="pd" value="${S.dest}"></label></div><button class="b p" id="scfg">Guardar ajustes</button></div>`;
+    if(tab==="rep"){const{data}=await sb.from("reportes").select("*,anuncios(id,titulo,ciudad,tel,pausado)").order("creado",{ascending:false}).limit(200).throwOnError();
+      const pend=data.filter(r=>!r.atendido),ok=data.filter(r=>r.atendido);
+      const row=r=>{const a=r.anuncios;return `<div class="tbl"><b>${a?esc(a.titulo):"Anuncio eliminado"}${a&&a.pausado?' <span class="pill no">Pausado</span>':""}</b><small>${esc(r.motivo)} · ${fdate(r.creado)}${a?" · "+esc(a.ciudad)+" · 📞 "+esc(a.tel):""}</small>${r.atendido?"":`<div class="acts">${a&&!a.pausado?`<button class="b d s" data-rppau="${a.id}">Ocultar anuncio</button>`:""}<button class="b s" data-rpok="${r.id}">Marcar atendido</button></div>`}</div>`};
+      h+=`<p class="cnt">${pend.length} sin atender</p>`+(pend.length?pend.map(row).join(""):'<p class="cnt">No hay reportes pendientes.</p>')+(ok.length?`<p class="cnt">Atendidos (${ok.length})</p>`+ok.slice(0,20).map(row).join(""):"")}
     if(tab==="his"){const{data}=await q("historial").order("creado",{ascending:false}).limit(150).throwOnError();
       h+=data.length?data.map(x=>`<div class="tbl"><b>${esc(x.texto)}</b><small>${fdate(x.creado)}</small></div>`).join(""):'<p class="cnt">Aún no hay actividad.</p>'}
-  }catch(e){h+=`<p class="err">${esc(e.message)}</p>`}
-  $("adm").innerHTML=h;
+  }catch(e){console.error(e);h+='<p class="err">No se pudo cargar esta sección. Intenta de nuevo.</p>'}
+  $("adm").innerHTML=h;if($("fCatA"))$("fCatA").value=fk;
 }
 
 /* ---------- editar (anuncio o solicitud) ---------- */
@@ -185,7 +209,7 @@ $("eSave").onclick=async()=>{
   if($("eT").value.trim().length<5)return $("eErr").textContent="El título es muy corto.";
   if(!/^9\d{8}$/.test(tel)||!/^9\d{8}$/.test(wa))return $("eErr").textContent="Los números deben tener 9 dígitos y empezar con 9.";
   try{await sb.from(ed.tabla).update({ciudad:$("eCi").value,cat:$("eCat").value,titulo:$("eT").value.trim(),descripcion:$("eD").value.trim(),precio:p?+p:null,tel,wa}).eq("id",ed.id).throwOnError();await logh("Editado: "+$("eT").value.trim())}
-  catch(e){return $("eErr").textContent=e.message}
+  catch(e){console.error(e);return $("eErr").textContent=human(e,"No se pudo completar. Intenta de nuevo.")}
   $("dEdit").close();toast("Cambios guardados");render();
 };
 
@@ -202,8 +226,8 @@ $("adm").onclick=async e=>{
     else if(d.edad)return abrirEdit("ads",d.edad);
     else if(d.pub){
       const r=M.sol[d.pub],dias=+document.querySelector(`[data-d="${d.pub}"]`).value,exp=iso(Date.now()+dias*DAY);
-      await sb.from("anuncios").insert({cat:r.cat,ciudad:r.ciudad,titulo:r.titulo,descripcion:r.descripcion,precio:r.precio,tel:r.tel,wa:r.wa,fotos:r.fotos,expira:exp,user_id:r.user_id,solicitud_id:r.id}).throwOnError();
-      await sb.from("pagos").insert({titulo:r.titulo,dias,monto:S.pr[dias],user_id:r.user_id,solicitud_id:r.id}).throwOnError();
+      await sb.from("anuncios").insert({cat:r.cat,ciudad:r.ciudad,titulo:r.titulo,descripcion:r.descripcion,precio:r.precio,tel:r.tel,wa:r.wa,fotos:r.fotos,expira:exp,destacado:!!r.destacar,user_id:r.user_id,solicitud_id:r.id}).throwOnError();
+      await sb.from("pagos").insert({titulo:r.titulo,dias,monto:S.pr[dias]+(r.destacar?S.dest:0),user_id:r.user_id,solicitud_id:r.id}).throwOnError();
       await sb.from("solicitudes").update({estado:"publicada",dias,expira:exp}).eq("id",d.pub).throwOnError();
       await logh(`Activado ${r.codigo} (${dias} días): ${r.titulo}`);toast("Anuncio activado");
       if(confirm("Anuncio activado. ¿Avisar al cliente por WhatsApp?"))abrir(waCliente(r.tel,`Hola, tu publicación "${r.titulo}" (${r.codigo}) ya está activa en MAVIX por ${dias} días. ¡Gracias!`));
@@ -215,7 +239,9 @@ $("adm").onclick=async e=>{
     else if(d.esc){const r=M.sol[d.esc];return abrir(waCliente(r.tel,`Hola, te escribo de MAVIX sobre tu solicitud ${r.codigo} ("${r.titulo}").`))}
     else if(d.delsol){if(!confirm("¿Eliminar esta solicitud y sus fotos?"))return;const r=M.sol[d.delsol];
       if(r.estado!=="publicada")await borrarFotos(r.fotos);await sb.from("solicitudes").delete().eq("id",d.delsol).throwOnError();await logh("Solicitud eliminada "+r.codigo)}
-    else if(d.star){await A(d.star,{destacado:!M.ads[d.star].destacado});await logh("Cambio de destacado")}
+    else if(d.rpok){await sb.from("reportes").update({atendido:true}).eq("id",d.rpok).throwOnError();await logh("Reporte atendido")}
+     else if(d.rppau){await A(d.rppau,{pausado:true});await sb.from("reportes").update({atendido:true}).eq("anuncio_id",d.rppau).throwOnError();await logh("Anuncio ocultado por reporte")}
+     else if(d.star){await A(d.star,{destacado:!M.ads[d.star].destacado});await logh("Cambio de destacado")}
     else if(d.pau){await A(d.pau,{pausado:!M.ads[d.pau].pausado});await logh("Cambio de pausa")}
     else if(d.mas){const n=parseInt(prompt("¿Cuántos días agregar?","3"),10);if(!n)return;const a=M.ads[d.mas];await A(d.mas,{expira:iso(new Date(a.expira).getTime()+n*DAY)});await logh(`+${n} días: ${a.titulo}`)}
     else if(d.ren){const n=parseInt(prompt("¿Renovar por cuántos días?","7"),10);if(!n)return;await A(d.ren,{creado:NOW(),expira:iso(Date.now()+n*DAY)});await logh(`Renovado ${n} días: ${M.ads[d.ren].titulo}`)}
@@ -232,7 +258,7 @@ $("adm").onclick=async e=>{
     else if(b.id==="addci"){const v=$("nci").value.trim();if(!v||CIU.includes(v))return;await sb.from("config").upsert({clave:"ciudades",valor:[...CIU,v]}).throwOnError();await logh("Ciudad nueva: "+v)}
     else if(d.dci){if(CIU.length<2)return toast("Debe quedar al menos una ciudad");if(!confirm("¿Quitar "+d.dci+" de la lista?"))return;await sb.from("config").upsert({clave:"ciudades",valor:CIU.filter(c=>c!==d.dci)}).throwOnError();await logh("Ciudad quitada: "+d.dci)}
     else if(b.id==="scfg"){const pr={};[3,7,10].forEach(k=>pr[k]=+$("p"+k).value||S.pr[k]);
-      await sb.from("config").upsert([{clave:"wa",valor:$("cw").value.replace(/\D/g,"")||S.wa},{clave:"yape",valor:$("cy").value.replace(/\D/g,"")||S.yape},{clave:"precios",valor:pr}]).throwOnError();await logh("Ajustes guardados");toast("Ajustes guardados")}
+      await sb.from("config").upsert([{clave:"wa",valor:$("cw").value.replace(/\D/g,"")||S.wa},{clave:"yape",valor:$("cy").value.replace(/\D/g,"")||S.yape},{clave:"precios",valor:pr},{clave:"destacar",valor:(v=>isNaN(v)||v<0?S.dest:v)(Number(String($("pd").value).replace(",",".")))}]).throwOnError();await logh("Ajustes guardados");toast("Ajustes guardados")}
     else return;
   }catch(err){return fail(err)}
   await Promise.all([loadCats(),loadCfg()]);render();

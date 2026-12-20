@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAVIX | Términos y ayuda</title>
+<meta name="description" content="Cómo funciona MAVIX: precios, activación de anuncios, reembolsos y ayuda por WhatsApp.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--tx:#1b1b1f;--mu:#5d6068;--br:#e3e3e8;--ac:#0b6b3a}
+@media(prefers-color-scheme:dark){:root{--bg:#121316;--tx:#ecedf0;--mu:#a0a3ab;--br:#2a2c32;--ac:#4cc38a}}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.1rem;margin:1.6em 0 .3em}
+p,li{color:var(--tx)}small{color:var(--mu)}a{color:var(--ac)}
+.btn{display:inline-block;margin:.6em 0;padding:12px 18px;border-radius:10px;background:var(--ac);color:#fff!important;text-decoration:none;font-weight:600}
+@media(prefers-color-scheme:dark){.btn{color:#08130d!important}}
+</style></head><body><main>
+<p><a href="index.html">← Volver a MAVIX</a></p>
+<h1>Términos y ayuda</h1>
+<small>Última actualización: diciembre de 2026</small>
+
+<h2>Qué es MAVIX</h2>
+<p>MAVIX es una plataforma de anuncios clasificados. Aquí las personas publican y encuentran trabajos, alquileres, servicios, terrenos, vehículos y más. MAVIX no vende los productos ni participa en los acuerdos entre quien publica y quien contacta.</p>
+
+<h2>Precios</h2>
+<p>Cada publicación se paga por separado: <b id="pr">3, 7 o 10 días</b>. Si quieres que tu anuncio aparezca primero, puedes <b>destacarlo</b> por <b id="pd">un costo adicional</b>. Los precios vigentes son los que ves al publicar.</p>
+
+<h2>Cómo se activa tu anuncio</h2>
+<p>1) Envías tu solicitud en la web. 2) Pagas por Yape al número que se te muestra. 3) Nos mandas la captura del pago por WhatsApp. 4) Verificamos tu pago y activamos tu anuncio. El anuncio dura los días que contrataste y luego deja de mostrarse.</p>
+
+<h2>Anuncios rechazados y reembolso</h2>
+<p>Podemos rechazar un anuncio si incumple estas reglas. <b>Si ya pagaste y tu anuncio es rechazado, te devolvemos tu pago.</b> Escríbenos por WhatsApp con el código de tu solicitud (por ejemplo MX-1001).</p>
+
+<h2>Reglas de publicación</h2>
+<ul><li>Publica información real y que puedas cumplir.</li><li>No se permiten estafas, anuncios engañosos, contenido ilegal u ofensivo.</li><li>Puedes reportar cualquier anuncio sospechoso con el botón ⚑.</li><li>Podemos retirar anuncios que incumplan estas reglas.</li></ul>
+
+<h2>Tus datos</h2>
+<p>Para crear tu cuenta usamos tu correo Gmail y tu usuario. El teléfono y el WhatsApp que pones en el anuncio son visibles para quien lo vea, porque es para que te contacten. No vendemos tus datos.</p>
+
+<h2>Ayuda</h2>
+<p>¿Dudas, un pago, un reembolso o un problema con un anuncio? Escríbenos por WhatsApp.</p>
+<a class="btn" id="wa" target="_blank" rel="noopener" href="#">Escribir por WhatsApp</a>
+</main>
+<script src="config.js"></script>
+<script>
+// Trae los precios y el WhatsApp desde la configuración para que esta página nunca quede desactualizada.
+fetch(CFG.url+"/rest/v1/config?select=clave,valor",{headers:{apikey:CFG.key}}).then(r=>r.ok?r.json():[]).then(rows=>{
+  const c={};rows.forEach(r=>c[r.clave]=r.valor);
+  if(c.wa)document.getElementById("wa").href="https://wa.me/"+c.wa;
+  if(c.precios)document.getElementById("pr").textContent="3 días S/ "+c.precios[3]+", 7 días S/ "+c.precios[7]+" o 10 días S/ "+c.precios[10];
+  if(c.destacar!=null)document.getElementById("pd").textContent="S/ "+c.destacar+" más";
+}).catch(()=>{});
+</script></body></html>

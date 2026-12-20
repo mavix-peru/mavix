@@ -77,6 +77,7 @@ ol.o{margin:0;padding-left:20px;font-size:.9rem;display:grid;gap:3px}
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}
 .hr2{height:1px;background:var(--ln);margin:4px 0}
 
+.tbl small a,.yp a{color:var(--br);font-weight:600}
 </style>
 </head>
 <body>
@@ -101,9 +102,9 @@ async function render(){
   if(error)return fail(error);S.mine=data;
   $("mine").innerHTML=data.length?data.map(r=>{const e=EST[r.estado]||["",r.estado],venc=r.expira&&new Date(r.expira)<new Date();
     let extra="";
-    if(r.estado==="pendiente")extra=`<div class="yp"><small>Yapea S/ ${S.pr[r.dias]} a este número</small><b>${fmtTel(S.yape)}</b><button class="b a s" data-cp="1">Copiar número</button></div><div class="acts"><button class="b s" style="background:var(--ok);color:#fff" data-wa="${r.id}">Solicitar activación por WhatsApp</button><button class="b d s" data-del="${r.id}">Cancelar</button></div>`;
-    if(r.estado==="rechazada"&&r.motivo)extra=`<small>Motivo: ${esc(r.motivo)}</small>`;
-    return`<div class="tbl"><b>${esc(r.titulo)} <span class="pill ${e[0]}">${e[1]}</span></b><small>${esc(r.codigo)} · ${esc(r.ciudad)} · ${esc(catName(r.cat))} · ${r.dias} días (S/ ${S.pr[r.dias]}) · enviada ${fdate(r.creado)}${r.estado==="publicada"&&r.expira?" · "+(venc?"venció ":"vence ")+fdate(r.expira):""}</small>${extra}</div>`}).join(""):'<p class="cnt">Aún no has enviado solicitudes. Toca «Publicar» para crear la primera.</p>';
+    if(r.estado==="pendiente")extra=`<div class="yp"><small>Yapea S/ ${total(r)} a este número</small><b>${fmtTel(S.yape)}</b><button class="b a s" data-cp="1">Copiar número</button></div><div class="acts"><button class="b s" style="background:var(--ok);color:#fff" data-wa="${r.id}">Solicitar activación por WhatsApp</button><button class="b d s" data-del="${r.id}">Cancelar</button></div>`;
+    if(r.estado==="rechazada")extra=`<small>${r.motivo?"Motivo: "+esc(r.motivo)+". ":""}Si ya pagaste, te devolvemos tu pago. <a href="https://wa.me/${S.wa}?text=${encodeURIComponent("Hola, mi solicitud "+r.codigo+" fue rechazada y quiero mi reembolso.")}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.</small>`;
+    return`<div class="tbl"><b>${esc(r.titulo)} <span class="pill ${e[0]}">${e[1]}</span></b><small>${esc(r.codigo)} · ${esc(r.ciudad)} · ${esc(catName(r.cat))} · ${r.dias} días (S/ ${total(r)}${r.destacar?", destacado":""}) · enviada ${fdate(r.creado)}${r.estado==="publicada"&&r.expira?" · "+(venc?"venció ":"vence ")+fdate(r.expira):""}</small>${extra}</div>`}).join(""):'<p class="cnt">Aún no has enviado solicitudes. Toca «Publicar» para crear la primera.</p>';
 }
 $("mine").onclick=async e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -115,7 +116,7 @@ $("mine").onclick=async e=>{
   try{await boot()}catch(e){return fatal(e)}
   if(!S.me||!S.prof){location.replace("index.html#publicar");return}
   $("who").textContent=S.prof.username;
-  $("precios").textContent="3 días S/ "+S.pr[3]+" · 7 días S/ "+S.pr[7]+" · 10 días S/ "+S.pr[10]+". Cada publicación se paga por separado.";
+  $("precios").textContent="3 días S/ "+S.pr[3]+" · 7 días S/ "+S.pr[7]+" · 10 días S/ "+S.pr[10]+". Destacar tu anuncio: +S/ "+S.dest+". Cada publicación se paga por separado.";
   render();
 })();
 </script>

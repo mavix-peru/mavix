@@ -3,8 +3,9 @@
 const $=i=>document.getElementById(i),DAY=864e5;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CIU=["Cusco","Sicuani","Juliaca","Espinar","Santo Tomás","Puerto Maldonado"];
-const S={me:null,prof:null,cats:[],wa:"51910680644",yape:"910680644",pr:{3:3,7:5,10:7},ciu:localStorage.getItem("mx_ciu")||""};
+const S={me:null,prof:null,cats:[],wa:"51910680644",yape:"910680644",pr:{3:3,7:5,10:7},dest:1,ciu:localStorage.getItem("mx_ciu")||""};
 const isAdm=()=>!!S.prof&&S.prof.role==="admin";
+const total=r=>(S.pr[r.dias]||0)+(r.destacar?S.dest:0);
 const money=p=>p?"S/ "+Number(p).toLocaleString("es-PE"):"Consultar";
 const fmtTel=n=>String(n).replace(/\D/g,"").replace(/(\d{3})(?=\d)/g,"$1 ");
 const cat=id=>S.cats.find(c=>c.id===id)||{emoji:"📌",nombre:id};
@@ -19,9 +20,9 @@ function catOptions(){
 const fdate=t=>{const d=new Date(t);return d.toLocaleDateString("es-PE",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})};
 function hace(t){const h=Math.floor((Date.now()-new Date(t))/36e5);if(h<1)return"Hace minutos";if(h<24)return"Hace "+h+" h";const d=Math.floor(h/24);return d===1?"Ayer":"Hace "+d+" días"}
 function toast(m){const t=$("toast");if(!t)return alert(m);t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),3200)}
-const fail=e=>{console.error(e);toast("Error: "+(e.message||e))};
+const fail=e=>{console.error(e);toast(human(e))};
 const opts=(sel,list,first)=>{sel.innerHTML=(first?`<option value="">${first}</option>`:"")+list.map(v=>`<option value="${esc(v.id||v)}">${esc(v.nombre||v)}</option>`).join("")};
-function fatal(e){console.error(e);const m=document.querySelector("main");if(m){m.classList.remove("hide");m.innerHTML='<div class="em">No se pudo leer la base de datos. Revisa que ejecutaste los archivos de la carpeta BASE_DE_DATOS en Supabase y que config.js es correcto.<br><small>Detalle técnico: '+esc((e&&e.message)||e)+'</small></div>'}}
+function fatal(e){console.error(e);const m=document.querySelector("main");if(m){m.classList.remove("hide");m.innerHTML='<div class="em">Mavix no está disponible por un momento. Intenta de nuevo en unos minutos.</div>'}}
 async function copiar(t){
   try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(_){}x.remove()}
   toast("Número copiado: "+t);
@@ -29,16 +30,17 @@ async function copiar(t){
 function abrir(url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click()}
 
 if(!window.CFG||!CFG.url||CFG.url.includes("TU-PROYECTO")){
-  document.body.innerHTML='<p style="padding:24px;font-family:system-ui,sans-serif">Falta conectar Supabase: edita <b>config.js</b> con tu URL y tu clave anon.</p>';
+  document.body.innerHTML='<p style="padding:24px;font-family:system-ui,sans-serif">Mavix no está disponible por un momento. Intenta de nuevo en unos minutos.</p>';
   throw new Error("Configura config.js");
 }
 const sb=supabase.createClient(CFG.url,CFG.key);
+const human=(e,d)=>(e&&e.code==="P0001"&&e.message)?e.message:(d||"No se pudo completar. Intenta de nuevo.");
 const logh=t=>sb.from("historial").insert({texto:t});
 
 async function loadCats(){const{data,error}=await sb.from("categorias").select("*").order("orden").order("nombre");if(error)throw error;S.cats=data||[]}
 async function loadCfg(){
   const{data,error}=await sb.from("config").select("*");if(error)throw error;
-  (data||[]).forEach(r=>{if(r.clave==="wa")S.wa=r.valor;if(r.clave==="yape")S.yape=r.valor;if(r.clave==="precios")S.pr=r.valor;
+  (data||[]).forEach(r=>{if(r.clave==="wa")S.wa=r.valor;if(r.clave==="yape")S.yape=r.valor;if(r.clave==="precios")S.pr=r.valor;if(r.clave==="destacar"&&!isNaN(+r.valor))S.dest=+r.valor;
     if(r.clave==="ciudades"&&Array.isArray(r.valor)&&r.valor.length)CIU.splice(0,CIU.length,...r.valor)});
   if(!CIU.includes(S.ciu))S.ciu="";
 }
@@ -60,7 +62,7 @@ async function entrar(k,pass){
 
 /* Mensajes de WhatsApp */
 function waActivar(r){
-  const m=`Hola, solicito la activación de mi publicación en MAVIX.\n\nCódigo: ${r.codigo}\nTítulo: ${r.titulo}\nCiudad: ${r.ciudad}\nDías: ${r.dias}\nMonto pagado: S/ ${S.pr[r.dias]} (Yape)\n\nAdjunto la captura de mi pago.`;
+  const m=`Hola, solicito la activación de mi publicación en MAVIX.\n\nCódigo: ${r.codigo}\nTítulo: ${r.titulo}\nCiudad: ${r.ciudad}\nDías: ${r.dias}\n${r.destacar?"Destacado: sí (+S/ "+S.dest+")\n":""}Monto pagado: S/ ${total(r)} (Yape)\n\nAdjunto la captura de mi pago.`;
   return`https://wa.me/${S.wa}?text=${encodeURIComponent(m)}`;
 }
 const waCliente=(tel,txt)=>`https://wa.me/51${String(tel).replace(/\D/g,"")}?text=${encodeURIComponent(txt)}`;
@@ -79,7 +81,7 @@ function mountForm(el,admin,done){
    <label>Precio en S/ (opcional)<input id="fPre" inputmode="numeric"></label>
    <label>Fotos opcionales (máximo 3)<input id="fFot" type="file" accept="image/*" multiple></label><div class="pre" id="prev"></div>
    <label>Nota para el administrador (opcional)<input id="fNot" maxlength="200"></label>
-   <label>Duración${admin?"":" y precio a pagar"}<select id="fDur"></select></label>
+   <label>Duración${admin?"":" y precio a pagar"}<select id="fDur"></select></label>${admin?"":`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fDest" style="width:auto"> Destacar mi anuncio (+S/ ${S.dest}): aparece primero</label>`}
    <p class="err" id="fErr"></p>
    <button class="b p" id="goReq">${admin?"Publicar ahora":"Enviar solicitud"}</button></div>`;
   opts($("fCiu"),CIU,"Elige tu ciudad");if(S.ciu)$("fCiu").value=S.ciu;
@@ -115,9 +117,9 @@ function mountForm(el,admin,done){
         await logh("Admin publicó: "+t);toast("Anuncio publicado");
         mountForm(el,admin,done);if(done)done();
       }else{
-        const{data:r}=await sb.from("solicitudes").insert({...base,user_id:S.me.id,nota:$("fNot").value.trim(),dias}).select().single().throwOnError();
+        const{data:r}=await sb.from("solicitudes").insert({...base,user_id:S.me.id,nota:$("fNot").value.trim(),dias,destacar:!!($("fDest")&&$("fDest").checked)}).select().single().throwOnError();
         mountForm(el,admin,done);if(done)done(r);
       }
-    }catch(err){E.textContent="No se pudo enviar: "+(err.message||err);btn.disabled=false}
+    }catch(err){E.textContent="No se pudo enviar. "+human(err,"Revisa los datos e intenta de nuevo.");btn.disabled=false}
   };
 }
